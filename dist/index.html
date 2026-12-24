@@ -110,7 +110,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 2rem 1.5rem 2.5rem;
+            padding: 2rem 1.5rem 1.75rem;
             transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
                         transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
                         filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
@@ -126,7 +126,7 @@
 
         @media (min-width: 640px) {
             .stage {
-                padding: 2.5rem 3rem 3rem;
+                padding: 2.5rem 3rem 2rem;
             }
         }
 
@@ -173,7 +173,68 @@
             box-shadow: 0 0 14px rgba(245, 201, 122, 0.55);
         }
 
-        /* Full-screen Notes View (replaces modal) */
+        /* Bottom-left swipe cue with subtle multi-direction movement */
+        .swipe-cue {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 10px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .swipe-glyphs {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.15rem;
+            color: var(--accent);
+        }
+
+        .glyph-lr {
+            display: inline-block;
+            animation: driftHorizontal 2.8s ease-in-out infinite;
+        }
+
+        .glyph-up {
+            display: inline-block;
+            animation: driftUp 2.4s ease-in-out infinite;
+        }
+
+        @keyframes driftHorizontal {
+            0%, 100% { transform: translateX(0); opacity: 0.55; }
+            50% { transform: translateX(3px); opacity: 1; }
+        }
+
+        @keyframes driftUp {
+            0%, 100% { transform: translateY(0); opacity: 0.55; }
+            50% { transform: translateY(-3px); opacity: 1; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glyph-lr, .glyph-up, .star-pulse {
+                animation: none;
+            }
+        }
+
+        /* Bottom-right source link */
+        .source-link {
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+        }
+
+        .source-link:hover {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* Full-screen Notes View */
         .notes-screen {
             position: fixed;
             inset: 0;
@@ -192,6 +253,12 @@
                         transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
                         filter 0.6s cubic-bezier(0.22, 1, 0.36, 1),
                         background-color 0.8s ease;
+            cursor: grab;
+        }
+
+        .notes-screen.dragging {
+            transition: none;
+            cursor: grabbing;
         }
 
         .notes-screen.open {
@@ -259,11 +326,11 @@
     <!-- Layer 3: Cursor-following Hearth Glow -->
     <div class="hearth-cursor"></div>
 
-    <!-- Main Full-Viewport Experience (Zero Control Buttons) -->
+    <!-- Main Full-Viewport Experience -->
     <div id="mainStage" class="stage">
 
-        <!-- Minimal Header Mark (Text Removed) -->
-        <header class="w-full max-w-5xl mx-auto flex items-center justify-center pointer-events-none">
+        <!-- Minimal Header Mark -->
+        <header class="w-full max-w-6xl mx-auto flex items-center justify-center pointer-events-none">
             <span class="w-1.5 h-1.5 rounded-full star-pulse opacity-60" style="background: var(--accent);"></span>
         </header>
 
@@ -295,12 +362,33 @@
             </div>
         </main>
 
-        <!-- Bottom: Only the Timeline Dots -->
-        <footer class="w-full max-w-5xl mx-auto flex flex-col items-center gap-4">
-            <div id="timelineDots" class="flex items-center gap-2.5">
-                <!-- Populated by JS -->
+        <!-- Bottom Bar: Left swipe indicator, Center timeline dots, Right source link -->
+        <footer class="w-full max-w-6xl mx-auto flex flex-col gap-3">
+            <div class="w-full flex items-center justify-between gap-4">
+                <!-- Bottom-left indication with slight movement -->
+                <div class="swipe-cue font-mono-clean" aria-label="Swipe left or right to change axioms, swipe up for notes">
+
+                    <span class="hidden sm:inline">swipe &larr;/&rarr; &middot; &uarr; notes</span>
+                    <span class="sm:hidden">&larr;/&rarr; &uarr;</span>
+                </div>
+
+                <!-- Center timeline dots -->
+                <div id="timelineDots" class="flex items-center gap-2 sm:gap-2.5">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Bottom-right source link -->
+                <a
+                    id="sourceLink"
+                    href="https://github.com/hirako2000/xmas-2026"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="source-link font-mono-clean"
+                >
+                    source
+                </a>
             </div>
-            <div class="swipe-hint opacity-40" aria-hidden="true"></div>
+            <div class="swipe-hint opacity-40 mx-auto" aria-hidden="true"></div>
         </footer>
     </div>
 
@@ -314,7 +402,7 @@
                     Notes for 2027
                 </h2>
                 <p class="text-xs font-mono-clean tracking-wider uppercase" style="color: var(--text-muted);">
-                    Stored locally &middot; Swipe down to return
+                    Stored locally &middot; Swipe or drag down to return
                 </p>
             </div>
 
@@ -404,6 +492,8 @@
             }
         ];
 
+        const STORAGE_KEY = 'xmas_2026_notes_for_2027';
+
         // App State
         let currentIndex = 0;
         let isTransitioning = false;
@@ -426,6 +516,7 @@
         // DOM references
         const mainStage = document.getElementById('mainStage');
         const notesScreen = document.getElementById('notesScreen');
+        const sourceLink = document.getElementById('sourceLink');
         const axiomContainer = document.getElementById('axiomContainer');
         const axiomCategory = document.getElementById('axiomCategory');
         const axiomNumber = document.getElementById('axiomNumber');
@@ -433,6 +524,13 @@
         const axiomBody = document.getElementById('axiomBody');
         const axiomTakeaway = document.getElementById('axiomTakeaway');
         const timelineDots = document.getElementById('timelineDots');
+        const noteForm = document.getElementById('noteForm');
+        const noteInput = document.getElementById('noteInput');
+        const notesList = document.getElementById('notesList');
+
+        // Prevent source link clicks from rolling appearance or starting swipe gestures
+        sourceLink.addEventListener('pointerdown', (e) => e.stopPropagation());
+        sourceLink.addEventListener('click', (e) => e.stopPropagation());
 
         function applyAppearance() {
             if (appearanceState === 0) {
@@ -453,7 +551,77 @@
         }
 
         /**
-         * Build bottom timeline dots (the only UI control)
+         * Local Notes Storage & Rendering
+         */
+        function loadNotes() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function saveNotes(items) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (err) {
+                // Storage quota or private mode fallback
+            }
+        }
+
+        function renderNotes() {
+            const notes = loadNotes();
+            if (!notes.length) {
+                notesList.innerHTML = `<p class="text-center text-xs font-mono-clean py-4" style="color: var(--text-muted);">No notes kept yet.</p>`;
+                return;
+            }
+
+            notesList.innerHTML = notes.map((note, idx) => {
+                const escaped = String(note.text || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                return `
+                    <div class="note-item rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+                        <span class="text-sm font-light break-words" style="color: var(--text-primary);">${escaped}</span>
+                        <button
+                            type="button"
+                            data-delete-idx="${idx}"
+                            class="text-[11px] font-mono-clean uppercase tracking-wider opacity-60 hover:opacity-100 cursor-pointer shrink-0"
+                            style="color: var(--accent);"
+                            aria-label="Delete note"
+                        >
+                            Remove
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            notesList.querySelectorAll('[data-delete-idx]').forEach((btn) => {
+                btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.deleteIdx);
+                    const updated = loadNotes().filter((_, i) => i !== idx);
+                    saveNotes(updated);
+                    renderNotes();
+                });
+            });
+        }
+
+        noteForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const value = noteInput.value.trim();
+            if (!value) return;
+            const updated = [{ text: value, createdAt: Date.now() }, ...loadNotes()];
+            saveNotes(updated);
+            noteInput.value = '';
+            renderNotes();
+        });
+
+        /**
+         * Build bottom timeline dots
          */
         function buildDots() {
             timelineDots.innerHTML = AXIOMS.map((_, idx) =>
@@ -461,8 +629,9 @@
             ).join('');
 
             timelineDots.querySelectorAll('.timeline-dot').forEach(dot => {
+                dot.addEventListener('pointerdown', (e) => e.stopPropagation());
                 dot.addEventListener('click', (e) => {
-                    e.stopPropagation(); // prevent rolling appearance
+                    e.stopPropagation();
                     const target = Number(dot.dataset.idx);
                     if (target !== currentIndex) {
                         switchAxiom(target);
@@ -508,6 +677,8 @@
         function openNotes() {
             if (notesOpen) return;
             notesOpen = true;
+            notesScreen.style.transform = '';
+            notesScreen.style.opacity = '';
             mainStage.classList.add('faded-out');
             notesScreen.classList.add('open');
             notesScreen.setAttribute('aria-hidden', 'false');
@@ -517,15 +688,17 @@
         function closeNotes() {
             if (!notesOpen) return;
             notesOpen = false;
+            notesScreen.classList.remove('dragging');
             notesScreen.classList.remove('open');
+            notesScreen.style.transform = '';
+            notesScreen.style.opacity = '';
             notesScreen.setAttribute('aria-hidden', 'true');
             mainStage.classList.remove('faded-out');
             noteInput.blur();
         }
 
         /**
-         * Click & Long-press on stage to roll appearance
-         * + Touch/Pointer Swipe Left/Right to slide phrases
+         * Main stage click, long-press, and pointer swipe gestures
          */
         let pressTimer = null;
         let longPressTriggered = false;
@@ -533,7 +706,7 @@
         let pointerStartX = 0;
 
         mainStage.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('.timeline-dot')) return;
+            if (e.target.closest('.timeline-dot') || e.target.closest('#sourceLink')) return;
             longPressTriggered = false;
             pointerStartY = e.clientY;
             pointerStartX = e.clientX;
@@ -551,7 +724,7 @@
         });
 
         mainStage.addEventListener('pointerup', (e) => {
-            if (e.target.closest('.timeline-dot')) return;
+            if (e.target.closest('.timeline-dot') || e.target.closest('#sourceLink')) return;
             if (pressTimer) {
                 clearTimeout(pressTimer);
                 pressTimer = null;
@@ -559,54 +732,89 @@
             const deltaY = pointerStartY - e.clientY;
             const deltaX = pointerStartX - e.clientX;
 
-            // Swipe Up -> Open full-screen notes
             if (deltaY > 55 && Math.abs(deltaY) > Math.abs(deltaX)) {
                 openNotes();
                 return;
             }
-            // Swipe Left / Right -> Slide phrases
             if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
                 switchAxiom(deltaX > 0 ? currentIndex + 1 : currentIndex - 1);
                 return;
             }
-            // Simple click/tap (if not already handled by long press)
             if (!longPressTriggered && Math.abs(deltaY) < 12 && Math.abs(deltaX) < 12) {
                 rollAppearance();
             }
         });
 
-        // Dedicated touch swipe support for mobile browsers
-        let touchStartX = 0;
-        let touchStartY = 0;
-        mainStage.addEventListener('touchstart', (e) => {
-            touchStartX = e.touches[0].clientX;
-            touchStartY = e.touches[0].clientY;
-        }, { passive: true });
-
-        mainStage.addEventListener('touchend', (e) => {
-            if (e.target.closest('.timeline-dot')) return;
-            const deltaX = touchStartX - e.changedTouches[0].clientX;
-            const deltaY = touchStartY - e.changedTouches[0].clientY;
-
-            if (deltaY > 55 && Math.abs(deltaY) > Math.abs(deltaX)) {
-                openNotes();
-            } else if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
-                switchAxiom(deltaX > 0 ? currentIndex + 1 : currentIndex - 1);
+        mainStage.addEventListener('pointercancel', () => {
+            if (pressTimer) {
+                clearTimeout(pressTimer);
+                pressTimer = null;
             }
-        }, { passive: true });
+        });
 
-        // Swipe Down on Notes screen to return
-        let notesTouchStartY = 0;
-        notesScreen.addEventListener('touchstart', (e) => {
-            notesTouchStartY = e.touches[0].clientY;
-        }, { passive: true });
+        /**
+         * Desktop + Mobile Swipe/Drag Down on Notes View to Return
+         * Uses Pointer Events so mouse dragging works reliably on desktop as well.
+         */
+        let notesDragActive = false;
+        let notesDragStartY = 0;
+        let notesDragDeltaY = 0;
 
-        notesScreen.addEventListener('touchend', (e) => {
-            const deltaY = e.changedTouches[0].clientY - notesTouchStartY;
-            if (deltaY > 80) {
+        notesScreen.addEventListener('pointerdown', (e) => {
+            if (!notesOpen) return;
+            if (e.target.closest('input, button, a, form')) return;
+
+            // Allow scrolling inside notesList unless already scrolled to the top
+            const listEl = e.target.closest('#notesList');
+            if (listEl && listEl.scrollTop > 0) return;
+
+            notesDragActive = true;
+            notesDragStartY = e.clientY;
+            notesDragDeltaY = 0;
+            notesScreen.classList.add('dragging');
+            try {
+                notesScreen.setPointerCapture(e.pointerId);
+            } catch (err) {
+                // Ignore if pointer capture is unsupported
+            }
+        });
+
+        notesScreen.addEventListener('pointermove', (e) => {
+            if (!notesDragActive || !notesOpen) return;
+            const dy = e.clientY - notesDragStartY;
+            notesDragDeltaY = Math.max(0, dy);
+
+            if (notesDragDeltaY > 4) {
+                const damped = notesDragDeltaY * 0.72;
+                const opacity = Math.max(0.25, 1 - damped / 420);
+                notesScreen.style.transform = `translateY(${damped}px) scale(${Math.max(0.96, 1 - damped / 2400)})`;
+                notesScreen.style.opacity = String(opacity);
+            }
+        });
+
+        function finishNotesDrag(e) {
+            if (!notesDragActive) return;
+            notesDragActive = false;
+            notesScreen.classList.remove('dragging');
+            if (e && typeof e.pointerId === 'number') {
+                try {
+                    notesScreen.releasePointerCapture(e.pointerId);
+                } catch (err) {
+                    // Ignore release errors
+                }
+            }
+
+            if (notesDragDeltaY > 90) {
                 closeNotes();
+            } else {
+                notesScreen.style.transform = '';
+                notesScreen.style.opacity = '';
             }
-        }, { passive: true });
+            notesDragDeltaY = 0;
+        }
+
+        notesScreen.addEventListener('pointerup', finishNotesDrag);
+        notesScreen.addEventListener('pointercancel', finishNotesDrag);
 
         // Keyboard navigation
         window.addEventListener('keydown', (e) => {
@@ -644,12 +852,12 @@
         });
 
         /**
-         * LIVE CANVAS 1: Subtle Drifting Aurora (slow, smooth dark/light cross-fade)
+         * LIVE CANVAS 1: Subtle Drifting Aurora
          */
         const ambCanvas = document.getElementById('ambientCanvas');
         const ambCtx = ambCanvas.getContext('2d');
         let time = 0;
-        let themeBlend = 0; // 0 = dark, 1 = light (smoothly interpolated)
+        let themeBlend = 0;
 
         function lerp(a, b, t) {
             return a + (b - a) * t;
@@ -673,7 +881,7 @@
             const w = ambCanvas.width;
             const h = ambCanvas.height;
             const targetBlend = appearanceState === 2 ? 1 : 0;
-            themeBlend += (targetBlend - themeBlend) * 0.025; // Slow, silky transition
+            themeBlend += (targetBlend - themeBlend) * 0.025;
             time += 1;
 
             const base = ambCtx.createLinearGradient(0, 0, 0, h);
@@ -699,7 +907,7 @@
         }
 
         /**
-         * LIVE CANVAS 2: Depth-of-Field Parallax Snowfall (3 depth planes)
+         * LIVE CANVAS 2: Depth-of-Field Parallax Snowfall
          */
         const snowCanvas = document.getElementById('snowCanvas');
         const snowCtx = snowCanvas.getContext('2d');
@@ -773,7 +981,7 @@
             resizeAll();
             buildDots();
             renderContent();
-            if (typeof renderNotes === 'function') renderNotes();
+            renderNotes();
             applyAppearance();
             drawAmbient();
             drawSnow();
