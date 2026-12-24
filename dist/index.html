@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>xmas 2026 -What Still Matters</title>
+    <description>I did not write this code</description>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=JetBrains+Mono:wght@300;400;500&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #050709;
+            --text-primary: #f1f5f9;
+            --text-secondary: rgba(203, 213, 225, 0.82);
+            --text-muted: rgba(148, 163, 184, 0.72);
+            --accent: #f5c97a;
+            --accent-emerald: #34d399;
+            --dot-inactive: rgba(255, 255, 255, 0.22);
+            --mouse-x: 50vw;
+            --mouse-y: 50vh;
+            --snow-opacity: 1;
+        }
+
+        body.theme-light {
+            --bg-void: #f6f3ee;
+            --text-primary: #14171a;
+            --text-secondary: rgba(30, 41, 59, 0.78);
+            --text-muted: rgba(71, 85, 105, 0.7);
+            --accent: #b45309;
+            --accent-emerald: #047857;
+            --dot-inactive: rgba(15, 23, 42, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background-color: var(--bg-void);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+            transition: background-color 0.8s cubic-bezier(0.22, 1, 0.36, 1), color 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+            touch-action: pan-x;
+        }
+
+        .font-editorial {
+            font-family: 'Fraunces', serif;
+            font-variation-settings: "opsz" 72, "SOFT" 45;
+        }
+
+        .font-mono-clean {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Subtle ambient glow */
+        #ambientCanvas, #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #ambientCanvas { z-index: 0; }
+        #snowCanvas {
+            z-index: 1;
+            opacity: var(--snow-opacity);
+            transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Subtle film grain texture for tactile depth */
+        .film-grain {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Soft cursor-tracking hearth glow */
+        .hearth-cursor {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            background: radial-gradient(
+                680px circle at var(--mouse-x) var(--mouse-y),
+                rgba(245, 201, 122, 0.085),
+                rgba(52, 211, 153, 0.025) 40%,
+                transparent 70%
+            );
+            transition: background 0.12s ease-out;
+        }
+
+        /* Main stage container */
+        .stage {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2rem 1.5rem 2.5rem;
+            transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+
+        .stage.faded-out {
+            opacity: 0;
+            transform: translateY(-28px) scale(0.97);
+            filter: blur(10px);
+            pointer-events: none;
+        }
+
+        @media (min-width: 640px) {
+            .stage {
+                padding: 2.5rem 3rem 3rem;
+            }
+        }
+
+        /* Cinematic text reveal */
+        .axiom-stage {
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform, filter;
+        }
+
+        .axiom-exit {
+            opacity: 0;
+            transform: translateY(14px) scale(0.985);
+            filter: blur(6px);
+        }
+
+        .axiom-enter {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0px);
+        }
+
+        /* Progress timeline dots */
+        .timeline-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--dot-inactive);
+            border: none;
+            padding: 0;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+        }
+
+        .timeline-dot:hover {
+            background: var(--accent);
+            transform: scale(1.3);
+        }
+
+        .timeline-dot.active {
+            width: 28px;
+            background: var(--accent);
+            box-shadow: 0 0 14px rgba(245, 201, 122, 0.55);
+        }
+
+        /* Full-screen Notes View (replaces modal) */
+        .notes-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+            background: var(--bg-void);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(32px) scale(0.98);
+            filter: blur(8px);
+            transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.8s ease;
+        }
+
+        .notes-screen.open {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+            filter: blur(0px);
+        }
+
+        .note-item {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+
+        body.theme-light .note-item {
+            background: rgba(15, 23, 42, 0.04);
+            border-color: rgba(15, 23, 42, 0.1);
+        }
+
+        .note-input-field {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-primary);
+            transition: border-color 0.3s ease, background 0.3s ease;
+        }
+        .note-input-field:focus {
+            border-color: var(--accent);
+        }
+        body.theme-light .note-input-field {
+            background: rgba(15, 23, 42, 0.04);
+            border-color: rgba(15, 23, 42, 0.15);
+        }
+
+        /* Subtle scroll indicator pill */
+        .swipe-hint {
+            width: 36px;
+            height: 3px;
+            border-radius: 999px;
+            background: var(--dot-inactive);
+            transition: all 0.3s ease;
+        }
+
+        /* Subtle breathing star pulse */
+        @keyframes softPulse {
+            0%, 100% { opacity: 0.45; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.18); }
+        }
+        .star-pulse {
+            animation: softPulse 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Layer 0: Living Aurora & Horizon Glow Canvas -->
+    <canvas id="ambientCanvas"></canvas>
+
+    <!-- Layer 1: Multi-depth Parallax Snowfall Canvas -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Layer 2: Tactile Film Grain -->
+    <div class="film-grain"></div>
+
+    <!-- Layer 3: Cursor-following Hearth Glow -->
+    <div class="hearth-cursor"></div>
+
+    <!-- Main Full-Viewport Experience (Zero Control Buttons) -->
+    <div id="mainStage" class="stage">
+
+        <!-- Minimal Header Mark (Text Removed) -->
+        <header class="w-full max-w-5xl mx-auto flex items-center justify-center pointer-events-none">
+            <span class="w-1.5 h-1.5 rounded-full star-pulse opacity-60" style="background: var(--accent);"></span>
+        </header>
+
+        <!-- Centerpiece Living Axiom -->
+        <main class="w-full max-w-4xl mx-auto flex flex-col items-center text-center my-auto px-2 sm:px-6 pointer-events-none">
+            <div id="axiomContainer" class="axiom-stage axiom-enter flex flex-col items-center gap-6 sm:gap-9">
+                <!-- Meta Index & Category -->
+                <div class="flex items-center gap-3 text-[11px] sm:text-xs font-mono-clean uppercase tracking-[0.25em]" style="color: var(--accent);">
+                    <span id="axiomCategory">Craft</span>
+                    <span class="opacity-30">/</span>
+                    <span id="axiomNumber">01 / 09</span>
+                </div>
+
+                <!-- Hero Statement -->
+                <h1 id="axiomHeadline" class="font-editorial text-4xl sm:text-6xl md:text-[4.5rem] leading-[1.08] tracking-tight max-w-3xl" style="color: var(--text-primary);">
+                    Taste is the only moat that never deprecates.
+                </h1>
+
+                <!-- Quiet Supporting Truth -->
+                <p id="axiomBody" class="text-sm sm:text-lg font-light leading-relaxed max-w-2xl" style="color: var(--text-secondary);">
+                    Tools get faster and cheaper every quarter. What remains scarce is knowing what should exist, what feels effortless, and what can safely be deleted before it ever ships.
+                </p>
+
+                <!-- Minimalist Takeaway Line -->
+                <div class="pt-1 flex items-center gap-2.5 text-xs sm:text-sm font-mono-clean tracking-wide" style="color: var(--accent-emerald);">
+                    <span class="opacity-60">&middot;</span>
+                    <span id="axiomTakeaway">Edit harder than you generate.</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom: Only the Timeline Dots -->
+        <footer class="w-full max-w-5xl mx-auto flex flex-col items-center gap-4">
+            <div id="timelineDots" class="flex items-center gap-2.5">
+                <!-- Populated by JS -->
+            </div>
+            <div class="swipe-hint opacity-40" aria-hidden="true"></div>
+        </footer>
+    </div>
+
+    <!-- Full-Screen Notes View (Swipe Up to Enter, Swipe Down or Esc to Return) -->
+    <section id="notesScreen" class="notes-screen" aria-hidden="true">
+        <div class="w-full max-w-xl flex flex-col gap-6 sm:gap-8 px-1 sm:px-0">
+            <!-- Header -->
+            <div class="flex flex-col items-center text-center gap-2">
+                <div class="swipe-hint mb-2 opacity-60"></div>
+                <h2 class="font-editorial text-4xl sm:text-5xl tracking-tight" style="color: var(--text-primary);">
+                    Notes for 2027
+                </h2>
+                <p class="text-xs font-mono-clean tracking-wider uppercase" style="color: var(--text-muted);">
+                    Stored locally &middot; Swipe down to return
+                </p>
+            </div>
+
+            <!-- Responsive Input Form -->
+            <form id="noteForm" class="flex flex-col sm:flex-row gap-3 w-full">
+                <input
+                    id="noteInput"
+                    type="text"
+                    placeholder="Write one truth you're keeping next year..."
+                    maxlength="120"
+                    class="note-input-field flex-1 rounded-2xl px-5 py-3.5 text-sm sm:text-base outline-none"
+                />
+                <button
+                    type="submit"
+                    class="px-6 py-3.5 rounded-2xl text-xs font-mono-clean uppercase tracking-[0.2em] cursor-pointer transition hover:opacity-85 shrink-0"
+                    style="background: var(--accent); color: var(--bg-void);"
+                >
+                    Keep
+                </button>
+            </form>
+
+            <!-- Notes List -->
+            <div id="notesList" class="space-y-3 max-h-[45vh] overflow-y-auto pr-1">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * Curated axioms for an 18-year veteran builder.
+         */
+        const AXIOMS = [
+            {
+                category: "Craft",
+                signalTitle: "Taste is the only moat that never deprecates.",
+                signalBody: "Tools get faster and cheaper every quarter. What remains scarce is knowing what should exist, what feels effortless, and what can safely be deleted before it ever ships.",
+                takeaway: "Edit harder than you generate."
+            },
+            {
+                category: "Architecture",
+                signalTitle: "Boring technology buys you years of sleep.",
+                signalBody: "A well-indexed relational database, a clean monolith, and clear logs will outlive five generations of hype-driven microservices. Complexity is a debt you pay with your weekends.",
+                takeaway: "Choose failure modes you already understand."
+            },
+            {
+                category: "Longevity",
+                signalTitle: "Curiosity outlasts panic every single time.",
+                signalBody: "Every few years, headlines declare engineering dead. Yet systems still break at 3 AM, requirements remain fuzzy, and real users still need thoughtful people who can reason from first principles.",
+                takeaway: "Master fundamentals, sample the hype."
+            },
+            {
+                category: "People",
+                signalTitle: "Code is written for the tired human reading it later.",
+                signalBody: "Clever one-liners impress interns for five minutes. Explicit naming, calm documentation, and predictable abstractions earn the quiet gratitude of every teammate who touches the repo in 2030.",
+                takeaway: "Optimize for clarity, not ego."
+            },
+            {
+                category: "Craft",
+                signalTitle: "Deleting code is a senior superpower.",
+                signalBody: "Anyone can add a feature, a flag, or a dependency. Removing dead weight while preserving behavior takes genuine mastery of the system and courage to say no.",
+                takeaway: "Every line is a liability until proven otherwise."
+            },
+            {
+                category: "Longevity",
+                signalTitle: "Close the laptop. Go see your people.",
+                signalBody: "No migration, release, or benchmark matters more than being present at the table with the people you love. Rest isn't laziness. It's how you keep your judgment sharp for the next decade.",
+                takeaway: "Uptime includes your own nervous system."
+            },
+            {
+                category: "Architecture",
+                signalTitle: "Observability beats optimism.",
+                signalBody: "Good systems don't pretend they'll never fail. They tell you plainly where they hurt. Clear errors, structured logs, and simple health checks turn panic into routine maintenance.",
+                takeaway: "Build systems that explain themselves."
+            },
+            {
+                category: "People",
+                signalTitle: "Kindness is a force multiplier.",
+                signalBody: "The smartest person in the room who makes everyone else feel small slows down the whole team. Calm, generous reviews build careers that people actually want to work with.",
+                takeaway: "Be hard on the problem, gentle with the person."
+            },
+            {
+                category: "Craft",
+                signalTitle: "Ship small, real things to real humans.",
+                signalBody: "A tiny tool that genuinely saves someone ten minutes a day carries more truth than a hundred theoretical manifestos on social media.",
+                takeaway: "Reality is the only compiler that matters."
+            }
+        ];
+
+        // App State
+        let currentIndex = 0;
+        let isTransitioning = false;
+        let notesOpen = false;
+
+        /**
+         * Appearance roll state (triggered by click or long press):
+         * 0 -> Dark theme + Snow ON
+         * 1 -> Dark theme + Snow OFF (fade out)
+         * 2 -> Light theme + Snow OFF
+         */
+        let appearanceState = 0;
+
+        // Parallax mouse target (-1 to 1)
+        let mouseX = 0;
+        let mouseY = 0;
+        let smoothMouseX = 0;
+        let smoothMouseY = 0;
+
+        // DOM references
+        const mainStage = document.getElementById('mainStage');
+        const notesScreen = document.getElementById('notesScreen');
+        const axiomContainer = document.getElementById('axiomContainer');
+        const axiomCategory = document.getElementById('axiomCategory');
+        const axiomNumber = document.getElementById('axiomNumber');
+        const axiomHeadline = document.getElementById('axiomHeadline');
+        const axiomBody = document.getElementById('axiomBody');
+        const axiomTakeaway = document.getElementById('axiomTakeaway');
+        const timelineDots = document.getElementById('timelineDots');
+
+        function applyAppearance() {
+            if (appearanceState === 0) {
+                document.body.classList.remove('theme-light');
+                document.documentElement.style.setProperty('--snow-opacity', '1');
+            } else if (appearanceState === 1) {
+                document.body.classList.remove('theme-light');
+                document.documentElement.style.setProperty('--snow-opacity', '0');
+            } else {
+                document.body.classList.add('theme-light');
+                document.documentElement.style.setProperty('--snow-opacity', '0');
+            }
+        }
+
+        function rollAppearance() {
+            appearanceState = (appearanceState + 1) % 3;
+            applyAppearance();
+        }
+
+        /**
+         * Build bottom timeline dots (the only UI control)
+         */
+        function buildDots() {
+            timelineDots.innerHTML = AXIOMS.map((_, idx) =>
+                `<button class="timeline-dot ${idx === currentIndex ? 'active' : ''}" data-idx="${idx}" aria-label="Go to axiom ${idx + 1}"></button>`
+            ).join('');
+
+            timelineDots.querySelectorAll('.timeline-dot').forEach(dot => {
+                dot.addEventListener('click', (e) => {
+                    e.stopPropagation(); // prevent rolling appearance
+                    const target = Number(dot.dataset.idx);
+                    if (target !== currentIndex) {
+                        switchAxiom(target);
+                    }
+                });
+            });
+        }
+
+        function updateDots() {
+            timelineDots.querySelectorAll('.timeline-dot').forEach((dot, idx) => {
+                dot.classList.toggle('active', idx === currentIndex);
+            });
+        }
+
+        function renderContent() {
+            const item = AXIOMS[currentIndex];
+            axiomCategory.textContent = item.category;
+            axiomNumber.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(AXIOMS.length).padStart(2, '0')}`;
+            axiomHeadline.textContent = item.signalTitle;
+            axiomBody.textContent = item.signalBody;
+            axiomTakeaway.textContent = item.takeaway;
+            updateDots();
+        }
+
+        function switchAxiom(newIndex) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            axiomContainer.classList.remove('axiom-enter');
+            axiomContainer.classList.add('axiom-exit');
+
+            setTimeout(() => {
+                currentIndex = (newIndex + AXIOMS.length) % AXIOMS.length;
+                renderContent();
+                axiomContainer.classList.remove('axiom-exit');
+                axiomContainer.classList.add('axiom-enter');
+                setTimeout(() => { isTransitioning = false; }, 320);
+            }, 340);
+        }
+
+        /**
+         * Full-Screen Notes Open/Close with cross-fade
+         */
+        function openNotes() {
+            if (notesOpen) return;
+            notesOpen = true;
+            mainStage.classList.add('faded-out');
+            notesScreen.classList.add('open');
+            notesScreen.setAttribute('aria-hidden', 'false');
+            setTimeout(() => noteInput.focus(), 420);
+        }
+
+        function closeNotes() {
+            if (!notesOpen) return;
+            notesOpen = false;
+            notesScreen.classList.remove('open');
+            notesScreen.setAttribute('aria-hidden', 'true');
+            mainStage.classList.remove('faded-out');
+            noteInput.blur();
+        }
+
+        /**
+         * Click & Long-press on stage to roll appearance
+         * + Touch/Pointer Swipe Left/Right to slide phrases
+         */
+        let pressTimer = null;
+        let longPressTriggered = false;
+        let pointerStartY = 0;
+        let pointerStartX = 0;
+
+        mainStage.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.timeline-dot')) return;
+            longPressTriggered = false;
+            pointerStartY = e.clientY;
+            pointerStartX = e.clientX;
+            pressTimer = setTimeout(() => {
+                longPressTriggered = true;
+                rollAppearance();
+            }, 480);
+        });
+
+        mainStage.addEventListener('pointermove', (e) => {
+            if (pressTimer && (Math.abs(e.clientY - pointerStartY) > 12 || Math.abs(e.clientX - pointerStartX) > 12)) {
+                clearTimeout(pressTimer);
+                pressTimer = null;
+            }
+        });
+
+        mainStage.addEventListener('pointerup', (e) => {
+            if (e.target.closest('.timeline-dot')) return;
+            if (pressTimer) {
+                clearTimeout(pressTimer);
+                pressTimer = null;
+            }
+            const deltaY = pointerStartY - e.clientY;
+            const deltaX = pointerStartX - e.clientX;
+
+            // Swipe Up -> Open full-screen notes
+            if (deltaY > 55 && Math.abs(deltaY) > Math.abs(deltaX)) {
+                openNotes();
+                return;
+            }
+            // Swipe Left / Right -> Slide phrases
+            if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                switchAxiom(deltaX > 0 ? currentIndex + 1 : currentIndex - 1);
+                return;
+            }
+            // Simple click/tap (if not already handled by long press)
+            if (!longPressTriggered && Math.abs(deltaY) < 12 && Math.abs(deltaX) < 12) {
+                rollAppearance();
+            }
+        });
+
+        // Dedicated touch swipe support for mobile browsers
+        let touchStartX = 0;
+        let touchStartY = 0;
+        mainStage.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        mainStage.addEventListener('touchend', (e) => {
+            if (e.target.closest('.timeline-dot')) return;
+            const deltaX = touchStartX - e.changedTouches[0].clientX;
+            const deltaY = touchStartY - e.changedTouches[0].clientY;
+
+            if (deltaY > 55 && Math.abs(deltaY) > Math.abs(deltaX)) {
+                openNotes();
+            } else if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                switchAxiom(deltaX > 0 ? currentIndex + 1 : currentIndex - 1);
+            }
+        }, { passive: true });
+
+        // Swipe Down on Notes screen to return
+        let notesTouchStartY = 0;
+        notesScreen.addEventListener('touchstart', (e) => {
+            notesTouchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        notesScreen.addEventListener('touchend', (e) => {
+            const deltaY = e.changedTouches[0].clientY - notesTouchStartY;
+            if (deltaY > 80) {
+                closeNotes();
+            }
+        }, { passive: true });
+
+        // Keyboard navigation
+        window.addEventListener('keydown', (e) => {
+            if (notesOpen) {
+                if (e.key === 'Escape') closeNotes();
+                return;
+            }
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                switchAxiom(currentIndex + 1);
+            } else if (e.key === 'ArrowLeft') {
+                switchAxiom(currentIndex - 1);
+            } else if (e.key === 'ArrowUp') {
+                openNotes();
+            }
+        });
+
+        // Mousewheel navigation
+        let wheelLock = false;
+        window.addEventListener('wheel', (e) => {
+            if (notesOpen || wheelLock) return;
+            if (Math.abs(e.deltaY) > 25) {
+                wheelLock = true;
+                switchAxiom(e.deltaY > 0 ? currentIndex + 1 : currentIndex - 1);
+                setTimeout(() => { wheelLock = false; }, 750);
+            }
+        }, { passive: true });
+
+        // Cursor glow & parallax tracking
+        window.addEventListener('mousemove', (e) => {
+            document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`);
+            document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`);
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+        });
+
+        /**
+         * LIVE CANVAS 1: Subtle Drifting Aurora (slow, smooth dark/light cross-fade)
+         */
+        const ambCanvas = document.getElementById('ambientCanvas');
+        const ambCtx = ambCanvas.getContext('2d');
+        let time = 0;
+        let themeBlend = 0; // 0 = dark, 1 = light (smoothly interpolated)
+
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function lerpRgb(c1, c2, t) {
+            return `rgb(${Math.round(lerp(c1[0], c2[0], t))}, ${Math.round(lerp(c1[1], c2[1], t))}, ${Math.round(lerp(c1[2], c2[2], t))})`;
+        }
+
+        function lerpRgba(c1, c2, t) {
+            return `rgba(${Math.round(lerp(c1[0], c2[0], t))}, ${Math.round(lerp(c1[1], c2[1], t))}, ${Math.round(lerp(c1[2], c2[2], t))}, ${lerp(c1[3], c2[3], t).toFixed(4)})`;
+        }
+
+        const orbs = [
+            { x: 0.25, y: 0.2, r: 0.48, dark: [16, 185, 129, 0.08], light: [180, 83, 9, 0.05], speed: 0.00035, phase: 0 },
+            { x: 0.78, y: 0.25, r: 0.42, dark: [245, 201, 122, 0.075], light: [4, 120, 87, 0.045], speed: 0.00028, phase: 2.1 },
+            { x: 0.5, y: 0.85, r: 0.55, dark: [30, 58, 138, 0.09], light: [217, 119, 6, 0.04], speed: 0.00022, phase: 4.2 }
+        ];
+
+        function drawAmbient() {
+            const w = ambCanvas.width;
+            const h = ambCanvas.height;
+            const targetBlend = appearanceState === 2 ? 1 : 0;
+            themeBlend += (targetBlend - themeBlend) * 0.025; // Slow, silky transition
+            time += 1;
+
+            const base = ambCtx.createLinearGradient(0, 0, 0, h);
+            base.addColorStop(0, lerpRgb([4, 6, 8], [248, 245, 240], themeBlend));
+            base.addColorStop(0.55, lerpRgb([8, 12, 18], [242, 237, 228], themeBlend));
+            base.addColorStop(1, lerpRgb([6, 8, 11], [237, 230, 218], themeBlend));
+            ambCtx.fillStyle = base;
+            ambCtx.fillRect(0, 0, w, h);
+
+            for (const o of orbs) {
+                const ox = (o.x + Math.sin(time * o.speed + o.phase) * 0.09 + smoothMouseX * 0.025) * w;
+                const oy = (o.y + Math.cos(time * o.speed * 0.9 + o.phase) * 0.07 + smoothMouseY * 0.02) * h;
+                const radius = Math.max(w, h) * o.r;
+
+                const g = ambCtx.createRadialGradient(ox, oy, 0, ox, oy, radius);
+                g.addColorStop(0, lerpRgba(o.dark, o.light, themeBlend));
+                g.addColorStop(1, 'transparent');
+                ambCtx.fillStyle = g;
+                ambCtx.fillRect(0, 0, w, h);
+            }
+
+            requestAnimationFrame(drawAmbient);
+        }
+
+        /**
+         * LIVE CANVAS 2: Depth-of-Field Parallax Snowfall (3 depth planes)
+         */
+        const snowCanvas = document.getElementById('snowCanvas');
+        const snowCtx = snowCanvas.getContext('2d');
+        let flakes = [];
+
+        function initFlakes() {
+            const area = window.innerWidth * window.innerHeight;
+            const count = Math.min(130, Math.floor(area / 12000));
+            flakes = Array.from({ length: count }, () => {
+                const z = Math.random();
+                return {
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    z,
+                    r: z * 2.6 + 0.5,
+                    vy: z * 0.95 + 0.22,
+                    drift: Math.random() * Math.PI * 2,
+                    driftSpeed: Math.random() * 0.015 + 0.005,
+                    alpha: z * 0.45 + 0.1
+                };
+            });
+        }
+
+        function drawSnow() {
+            smoothMouseX += (mouseX - smoothMouseX) * 0.04;
+            smoothMouseY += (mouseY - smoothMouseY) * 0.04;
+
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+
+            for (const f of flakes) {
+                f.drift += f.driftSpeed;
+                f.y += f.vy;
+                f.x += Math.sin(f.drift) * (0.25 + f.z * 0.4);
+
+                if (f.y > snowCanvas.height + 10) {
+                    f.y = -10;
+                    f.x = Math.random() * snowCanvas.width;
+                }
+                if (f.x > snowCanvas.width + 10) f.x = -10;
+                if (f.x < -10) f.x = snowCanvas.width + 10;
+
+                const px = f.x + smoothMouseX * (f.z * 28);
+                const py = f.y + smoothMouseY * (f.z * 16);
+
+                snowCtx.beginPath();
+                if (f.z > 0.78) {
+                    const grad = snowCtx.createRadialGradient(px, py, 0, px, py, f.r * 2.2);
+                    grad.addColorStop(0, `rgba(255, 250, 235, ${f.alpha})`);
+                    grad.addColorStop(1, 'rgba(255, 250, 235, 0)');
+                    snowCtx.fillStyle = grad;
+                    snowCtx.arc(px, py, f.r * 2.2, 0, Math.PI * 2);
+                } else {
+                    snowCtx.fillStyle = `rgba(232, 240, 252, ${f.alpha})`;
+                    snowCtx.arc(px, py, f.r, 0, Math.PI * 2);
+                }
+                snowCtx.fill();
+            }
+
+            requestAnimationFrame(drawSnow);
+        }
+
+        function resizeAll() {
+            ambCanvas.width = snowCanvas.width = window.innerWidth;
+            ambCanvas.height = snowCanvas.height = window.innerHeight;
+            initFlakes();
+        }
+
+        // Boot sequence
+        window.addEventListener('resize', resizeAll);
+        window.addEventListener('load', () => {
+            resizeAll();
+            buildDots();
+            renderContent();
+            if (typeof renderNotes === 'function') renderNotes();
+            applyAppearance();
+            drawAmbient();
+            drawSnow();
+        });
+    </script>
+</body>
+</html>
